@@ -1,0 +1,69 @@
+  # Created by Zap installer
+[ -f "/home/whoami/.local/share/zap/zap.zsh" ] && source "/home/whoami/.local/share/zap/zap.zsh"
+plug "zsh-users/zsh-autosuggestions"
+#plug "zap-zsh/supercharge"
+#plug "zap-zsh/zap-prompt"
+plug "zsh-users/zsh-syntax-highlighting"
+plug "wintermi/zsh-starship"
+plug "jeffreytse/zsh-vi-mode"
+
+# history
+HISTFILE=~/.zsh_history
+
+# Load completion system
+autoload -U compinit && compinit
+setopt correct
+setopt correctall
+
+# jk to escape
+export ZVM_VI_INSERT_ESCAPE_BINDKEY="jk"
+
+#starship prompt
+export STARSHIP_CONFIG="/home/whoami/.config/starship.toml"
+
+#user exports & alias
+export EDITOR='nvim'
+export VISUAL='nvim'
+alias chat="tgpt --provider pollinations --model 'chickytutor'  -m"
+alias icat="kitty +kitten icat"
+alias cp="cp -i"
+alias mv='mv -i'
+alias rm='rm -i'
+alias icat="kitty +kitten icat"
+alias ls='eza --icons'
+alias bat='batcat'
+alias tree="eza --tree --icons"
+alias tmux="tmux -u"
+
+# path function
+path() {
+    local dir=$1
+    export PATH="$PATH:$dir"
+}
+
+
+# bindkeys
+#bindkey -v
+#bindkey -M menuselect 'h' vi-backward-char
+#bindkey -M menuselect 'k' vi-up-line-or-history
+#bindkey -M menuselect 'j' vi-down-line-or-history
+#bindkey -M menuselect 'l' vi-forward-char
+#bindkey -M menuselect '\r' .accept-line
+
+#zsh dire and autocomplete
+source /home/whoami/.config/zsh/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+zstyle ':autocomplete:*' widget-style menu-complete
+
+export FZF_DEFAULT_OPTS="--height=60% --layout=reverse-list --preview 'batcat {}'  --preview-window 'up' "
+
+# custom functions
+mdir() {
+ mkdir -p "$1" && cd "$1"
+}
+
+thm() {
+  nohup sudo openvpn ~/.thm/*
+}
+eval "$(register-python-argcomplete pipx)"
+eval "$(zoxide init zsh)"
+
