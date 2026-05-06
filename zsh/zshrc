@@ -1,69 +1,95 @@
-  # Created by Zap installer
-[ -f "/home/whoami/.local/share/zap/zap.zsh" ] && source "/home/whoami/.local/share/zap/zap.zsh"
-plug "zsh-users/zsh-autosuggestions"
-#plug "zap-zsh/supercharge"
-#plug "zap-zsh/zap-prompt"
-plug "zsh-users/zsh-syntax-highlighting"
-plug "wintermi/zsh-starship"
-plug "jeffreytse/zsh-vi-mode"
-
-# history
-HISTFILE=~/.zsh_history
-
-# Load completion system
-autoload -U compinit && compinit
-setopt correct
-setopt correctall
-
-# jk to escape
-export ZVM_VI_INSERT_ESCAPE_BINDKEY="jk"
-
-#starship prompt
-export STARSHIP_CONFIG="/home/whoami/.config/starship.toml"
-
-#user exports & alias
+# 1. ENVIRONMENT & PATH (Set these first)
 export EDITOR='nvim'
 export VISUAL='nvim'
-alias chat="tgpt --provider pollinations --model 'chickytutor'  -m"
+export STARSHIP_CONFIG="$HOME/.config/starship.toml"
+export FZF_DEFAULT_OPTS="--height=60% --layout=reverse-list --preview 'batcat {}' --preview-window 'up'"
+
+# Unique path handling
+typeset -U path
+path=(~/.local/bin $path)
+
+# 2. PLUGIN MANAGER (Zap)
+[ -f "$HOME/.local/share/zap/zap.zsh" ] && source "$HOME/.local/share/zap/zap.zsh"
+plug "zsh-users/zsh-autosuggestions"
+plug "wintermi/zsh-starship"
+plug "jeffreytse/zsh-vi-mode"
+plug "zsh-users/zsh-syntax-highlighting" # Keep this last
+
+# 3. COMPLETION & AUTOCOMPLETE SETUP
+source "$HOME/.config/zsh/zsh-autocomplete/zsh-autocomplete.plugin.zsh"
+
+# Zsh-Autocomplete Styles
+zstyle ':autocomplete:*' widget-style menu-complete
+zstyle ':autocomplete:*' min-input 1
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+zstyle ':completion:*' insert-tab false
+
+# History configuration
+HISTFILE=~/.zsh_history
+HISTSIZE=10000       # How many lines of history to keep in memory
+SAVEHIST=10000       # How many lines to save to the history file
+
+# History Options
+setopt APPEND_HISTORY          # Append to history file rather than overwrite
+setopt INC_APPEND_HISTORY      # Write to the history file immediately, not just when exiting
+setopt SHARE_HISTORY           # Share history between different terminal sessions
+setopt HIST_IGNORE_DUPS        # Don't record a line if it's a duplicate of the previous one
+setopt HIST_IGNORE_ALL_DUPS    # Filter out older duplicate lines
+setopt HIST_REDUCE_BLANKS      # Remove superfluous blanks from history strings
+
+# Speed up compinit
+autoload -Uz compinit
+for dump in "$ZDOTDIR/.zcompdump"(N.m1); do compinit; done
+compinit -C
+
+# 4. THE VI-MODE & HISTORY FIX
+# This is the heart of your history fix.
+export ZVM_VI_INSERT_ESCAPE_BINDKEY="jk"
+
+function zvm_after_init() {
+  zmodload zsh/complist
+
+  # --- History Bindings ---
+  # These allow you to type 'ls' and hit Up to see only 'ls' commands
+  bindkey -M viins '^[[A' up-line-or-beginning-search
+  bindkey -M viins '^[[B' down-line-or-beginning-search
+  
+  # Standard Ctrl+R for history search in Insert Mode
+  bindkey -M viins '^R' history-incremental-search-backward
+
+  # --- Tab & Menu Bindings ---
+  bindkey -M viins '^I' menu-complete
+  bindkey -M menuselect 'h' vi-backward-char
+  bindkey -M menuselect 'k' vi-up-line-or-history
+  bindkey -M menuselect 'j' vi-down-line-or-history
+  bindkey -M menuselect 'l' vi-forward-char
+  bindkey -M menuselect '^M' .accept-line
+
+  # --- Fix Autosuggestions ---
+  # Makes 'Right Arrow' or 'Ctrl+F' accept the gray suggestion
+  bindkey '^f' autosuggest-accept
+  bindkey '^[[C' autosuggest-accept
+}
+
+# 5. ALIASES & FUNCTIONS
+alias chat="tgpt --provider pollinations --model 'chickytutor' -m"
 alias icat="kitty +kitten icat"
 alias cp="cp -i"
 alias mv='mv -i'
 alias rm='rm -i'
-alias icat="kitty +kitten icat"
 alias ls='eza --icons'
 alias bat='batcat'
 alias tree="eza --tree --icons"
 alias tmux="tmux -u"
 
-# path function
-path() {
-    local dir=$1
-    export PATH="$PATH:$dir"
-}
+mdir() { mkdir -p "$1" && cd "$1"; }
+thm() { nohup sudo openvpn ~/.thm/* &>/dev/null & }
+pvpn() { gpg --decrypt ~/.vpn/vpn.gpg && sudo openvpn ~/.vpn/mx-free-8.protonvpn.udp.ovpn; }
+speak() { echo "$1" | piper -m ~/Downloads/en_US-ryan-high.onnx --output_raw | aplay -r 22050 -f S16_LE -t raw; }
 
-
-# bindkeys
-#bindkey -v
-#bindkey -M menuselect 'h' vi-backward-char
-#bindkey -M menuselect 'k' vi-up-line-or-history
-#bindkey -M menuselect 'j' vi-down-line-or-history
-#bindkey -M menuselect 'l' vi-forward-char
-#bindkey -M menuselect '\r' .accept-line
-
-#zsh dire and autocomplete
-source /home/whoami/.config/zsh/zsh-autocomplete/zsh-autocomplete.plugin.zsh
-zstyle ':autocomplete:*' widget-style menu-complete
-
-export FZF_DEFAULT_OPTS="--height=60% --layout=reverse-list --preview 'batcat {}'  --preview-window 'up' "
-
-# custom functions
-mdir() {
- mkdir -p "$1" && cd "$1"
-}
-
-thm() {
-  nohup sudo openvpn ~/.thm/*
-}
-eval "$(register-python-argcomplete pipx)"
+# 6. INIT TOOLS
 eval "$(zoxide init zsh)"
-
+eval "$(register-python-argcomplete pipx)"
+eval "$(javm init zsh)"
+[ -f /etc/grc.zsh ] && source /etc/grc.zsh
